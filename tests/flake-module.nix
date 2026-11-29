@@ -252,6 +252,9 @@
         assert expect (lib.length claude.hooks.PostToolUse == 1) "no .nix format hook";
         assert expect (lib.length claude.hooks.PreToolUse == 1) "no git hook guard";
         assert expect (!(claude ? mcpServers)) "settings.json carries mcpServers";
+        assert expect (claude.autoMode.environment == ["$defaults" "Trusted org: example"]) "autoMode.environment does not keep the built-in rules first";
+        assert expect (claude.autoMode.soft_deny == ["$defaults" "Deploying a machine"]) "autoMode.softDeny not rendered as soft_deny";
+        assert expect (!(claude.autoMode ? allow || claude.autoMode ? hard_deny)) "empty autoMode lists are written";
         assert expect (hm.home.activation ? claudeMcpServers) "no ~/.claude.json MCP sync";
         assert expect (hm.programs.opencode.settings.mcp.servers.github.type == "local") "opencode github not on the pat server";
         assert expect ((json ".kimi-code/mcp.json").mcpServers ? github) "kimi has no github server";

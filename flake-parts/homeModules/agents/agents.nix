@@ -19,6 +19,9 @@
   #     appended after the preset (inputs.skills.lib.selections).
   #   homeSpec.agents.<agent>.enable  — install pi / kimi / claude /
   #     opencode and point the agent's skills dir at the shared tree.
+  #   homeSpec.agents.claude.autoMode — claude's auto mode classifier
+  #     rules (environment, allow, softDeny, hardDeny), concatenated
+  #     across modules and led by "$defaults".
   #   homeSpec.agents.claude.desktop  — Claude Desktop next to claude
   #     (on with it), Cowork's QEMU when the machine has KVM; the host
   #     side (kvm group, vhost_vsock) is nixosModules.claude-desktop.
@@ -276,8 +279,21 @@
       })
       (lib.optionalAttrs skillsRuntimeEnabled {inherit (skillsRuntime) env;})
       (lib.optionalAttrs (claudeInstructions.mode == "replace") {outputStyle = claudeOutputStyle;})
+      (lib.optionalAttrs (claudeAutoMode != {}) {autoMode = claudeAutoMode;})
       cfg.claude.settings
     ];
+
+    # settings.json autoMode from homeSpec.agents.claude.autoMode: only
+    # the non-empty lists, each led by "$defaults" unless opted out.
+    claudeAutoMode = let
+      am = cfg.claude.autoMode;
+      lists = lib.filterAttrs (_: rules: rules != []) {
+        inherit (am) environment allow;
+        soft_deny = am.softDeny;
+        hard_deny = am.hardDeny;
+      };
+    in
+      lib.mapAttrs (_: rules: lib.optional am.includeDefaults "$defaults" ++ rules) lists;
   in {
     imports = [
       (lib.mkRemovedOptionModule ["homeSpec" "agents" "claude" "claudeMd"] "Use homeSpec.agents.instructions (or homeSpec.agents.claude.instructions) instead; its text is added to the machine context and ground rules, and mode = \"replace\" replaces the system prompt.")
@@ -547,6 +563,29 @@
           type = lib.types.attrs;
           default = {};
           description = "Extra claude-code settings.json attrs, merged over the homeSpec.agents.nixWorkflow defaults (these win key by key).";
+        };
+        # Auto mode's classifier rules (settings.json autoMode.*). Typed
+        # lists, not claude.settings: settings is merged with
+        # recursiveUpdate, which replaces lists, so two modules could not
+        # each add rules there. claude reads autoMode only from user,
+        # flag and policy settings, never a project's .claude/.
+        autoMode = let
+          rules = section:
+            lib.mkOption {
+              type = with lib.types; listOf str;
+              default = [];
+              description = "Prose rules for auto mode's ${section}. Definitions from several modules are concatenated.";
+            };
+        in {
+          includeDefaults = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Start every non-empty list with \"$defaults\", so claude's built-in rules stay in force and these rules add to them.";
+          };
+          environment = rules "environment (the trusted context: org, repos, domains, providers)";
+          allow = rules "allow section (actions that need no prompt)";
+          softDeny = rules "SOFT BLOCK section (destructive or irreversible actions the user's intent can clear)";
+          hardDeny = rules "HARD BLOCK section (security boundaries the user's intent never clears)";
         };
         # The sandbox bakes ~/.claude.json too (claude merges either
         # file) so the onboarding skip survives claude rewriting its

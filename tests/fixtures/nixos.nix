@@ -140,7 +140,13 @@
           };
           pi.enable = true;
           kimi.enable = true;
-          claude.enable = true;
+          claude = {
+            enable = true;
+            autoMode = {
+              environment = ["Trusted org: example"];
+              softDeny = ["Deploying a machine"];
+            };
+          };
           mcp.github.auth = "pat";
           skills = {
             preset = "full";
