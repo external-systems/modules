@@ -34,6 +34,26 @@ instance shares one certificate and one pair of passwords.
 | `https://<name>.odoo.localhost` | an instance |
 | `https://mail.odoo.localhost` | Mailpit: every mail the instances sent |
 
+### Several Odoo versions
+
+Each instance can run its own Odoo with `package`. external-systems/pkgs
+builds `pkgs.odoo20` (the default) and `pkgs.odoo19`, so both versions
+can run side by side, each with its own database:
+
+```nix
+hostSpec.services.odoo.instances = {
+  demo19.package = pkgs.odoo19;
+  blank19 = { package = pkgs.odoo19; demoData = false; };
+  demo20.package = pkgs.odoo20;
+  blank20 = { package = pkgs.odoo20; demoData = false; };
+};
+```
+
+Moving an instance to another Odoo version (`package` from `odoo19` to
+`odoo20`) creates its database again, without its data: see
+[Starting, crashing, updating](#starting-crashing-updating). To keep
+the old data at hand, add an instance on the new version instead.
+
 `instances = {}` is valid: then no Odoo, nginx or Mailpit runs, only
 PostgreSQL (so `odoo-purge` can still clean up).
 
