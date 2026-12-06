@@ -18,6 +18,8 @@ whoever runs the machine.
   projects, all in one place, used through a web browser.
 - **beelink** is a small computer in the house. It runs Odoo for
   **testing only**. No customer, supplier or bank ever sees it.
+- It runs **two versions of Odoo side by side**: **19** and the newer
+  **20**, so you can compare them before deciding which one to use.
 - **Mailpit** is a pretend mailbox. Every email Odoo "sends" lands there
   instead of going out, so you can read it, and nobody else gets it.
 - Anything you do can be **wiped and started fresh in seconds**. You
@@ -45,26 +47,34 @@ runs beelink takes care of the rest.
 
 ## What is on beelink
 
-There are two test systems. Each is its own complete Odoo with its own
-data; what you do in one does not show up in the other.
+There are four test systems: a **demo** and a **blank** one for each
+Odoo version. Each is its own complete Odoo with its own data; what you
+do in one does not show up in the others. The number in the name is the
+Odoo version.
 
 | Name | Address (from your laptop) | What it is for |
 | --- | --- | --- |
-| **demo** | `https://demo.odoo.beelink.home.arpa` | a made-up company already full of sample customers, products, orders and invoices; best for looking around and trying workflows |
-| **blank** | `https://blank.odoo.beelink.home.arpa` | an empty company; best for setting things up the way *your* business would, from scratch |
-| **Mailpit** | `https://mail.odoo.beelink.home.arpa` | every email either system sent |
+| **demo20** | `https://demo20.odoo.beelink.home.arpa` | Odoo 20 with a made-up company already full of sample customers, products, orders and invoices; best for looking around and trying workflows |
+| **blank20** | `https://blank20.odoo.beelink.home.arpa` | Odoo 20 with an empty company; best for setting things up the way *your* business would, from scratch |
+| **demo19** | `https://demo19.odoo.beelink.home.arpa` | the same sample company on Odoo 19 |
+| **blank19** | `https://blank19.odoo.beelink.home.arpa` | an empty company on Odoo 19 |
+| **Mailpit** | `https://mail.odoo.beelink.home.arpa` | every email any of them sent |
 
-`https://odoo.beelink.home.arpa` is a start page that links all three.
+`https://odoo.beelink.home.arpa` is a start page that links them all.
+
+!!! tip "19 or 20?"
+    Try the same thing in **demo19** and **demo20** to see what changed
+    between the versions. Screens and button names differ a little.
 
 ```mermaid
 flowchart LR
   you["Your laptop<br/>(web browser)"] -->|home network| beelink
   subgraph beelink["beelink (the test computer)"]
-    demo["Odoo: demo<br/>sample company"]
-    blank["Odoo: blank<br/>empty company"]
+    v20["Odoo 20<br/>demo20 · blank20"]
+    v19["Odoo 19<br/>demo19 · blank19"]
     mailpit["Mailpit<br/>pretend mailbox"]
-    demo -->|every email| mailpit
-    blank -->|every email| mailpit
+    v20 -->|every email| mailpit
+    v19 -->|every email| mailpit
   end
   mailpit -. "nothing goes out" .-x world["The real world<br/>(customers, banks)"]
 ```
@@ -73,7 +83,7 @@ flowchart LR
 
 1. Open one of the addresses above in your browser (Edge or Chrome).
 2. User name: **admin**.
-3. Password: ask the person who runs beelink. It is the same for both
+3. Password: ask the person who runs beelink. It is the same for all
    test systems and does not change when a system is reset.
 
 The first time on a new laptop, someone has to do a one-time setup so
@@ -118,7 +128,7 @@ customer.
 
 ## A first test, start to finish
 
-In **demo**:
+In **demo20** (or **demo19**, to compare):
 
 1. **Sales** → **New**: pick any customer, add a product or two, **Save**.
 2. **Send** → **Send**.
@@ -141,9 +151,9 @@ Two more things they can do for you:
 
 | Ask for | What you get |
 | --- | --- |
-| "Reset demo" (or blank) | that system back to its first day, in seconds |
-| "Save demo as *before-import*" | a bookmark of how it looks right now |
-| "Put demo back to *before-import*" | everything as it was when the bookmark was taken |
+| "Reset demo20" (or any other) | that system back to its first day, in seconds |
+| "Save demo20 as *before-import*" | a bookmark of how it looks right now |
+| "Put demo20 back to *before-import*" | everything as it was when the bookmark was taken |
 
 A bookmark is handy before a long test: set up the starting point once,
 then go back to it as often as you like.

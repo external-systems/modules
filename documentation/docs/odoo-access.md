@@ -51,7 +51,7 @@ machine they run on and ignore the hosts file for it, so another
 machine can never use those names. LAN names live under `home.arpa`,
 the domain reserved for home networks (RFC 8375), as
 `<name>.odoo.<host>.home.arpa` (`lan.domain`, default
-`odoo.<hostName>.home.arpa`): `https://demo.odoo.beelink.home.arpa`.
+`odoo.<hostName>.home.arpa`): `https://demo20.odoo.beelink.home.arpa`.
 
 ## LAN: setting up a Windows laptop
 
@@ -65,8 +65,10 @@ All you need is the Odoo machine's LAN IP address. Open
 
 ```text
 198.51.100.230  odoo.beelink.home.arpa
-198.51.100.230  demo.odoo.beelink.home.arpa
-198.51.100.230  blank.odoo.beelink.home.arpa
+198.51.100.230  blank19.odoo.beelink.home.arpa
+198.51.100.230  blank20.odoo.beelink.home.arpa
+198.51.100.230  demo19.odoo.beelink.home.arpa
+198.51.100.230  demo20.odoo.beelink.home.arpa
 198.51.100.230  mail.odoo.beelink.home.arpa
 ```
 

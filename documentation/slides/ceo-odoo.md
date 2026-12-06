@@ -16,6 +16,7 @@ Note: No technical background needed. Everything here happens in a web browser.
 - **Odoo**: sales, CRM, invoicing, inventory, projects, in one web app
 - **beelink**: a small computer in the house that runs it
 - **Testing only**: no customer, supplier or bank ever sees it
+- **Two versions side by side**: Odoo **19** and Odoo **20**
 
 <p class="takeaway">A sandbox. Click everything. Nothing leaves the house.</p>
 
@@ -37,7 +38,7 @@ Note: Same idea as a LAMP server, newer parts. The person who runs beelink looks
 
 ---
 
-## Two test companies
+## Four test systems
 
 <div class="diagram">
 <svg class="sketch" viewBox="0 0 1100 420">
@@ -48,11 +49,11 @@ Note: Same idea as a LAMP server, newer parts. The person who runs beelink looks
   <rect x="370" y="20" width="710" height="380" stroke="#d97757" fill="none" data-dash />
   <text x="725" y="60" text-anchor="middle" fill="#d97757" font-size="28">beelink</text>
   <rect x="400" y="90" width="300" height="120" stroke="#d97757" fill="#d97757" />
-  <text x="550" y="140" text-anchor="middle" fill="#faf9f5" font-size="32">demo</text>
-  <text x="550" y="178" text-anchor="middle" fill="#b0aea5" font-size="22">sample company, full of data</text>
+  <text x="550" y="140" text-anchor="middle" fill="#faf9f5" font-size="32">Odoo 20</text>
+  <text x="550" y="178" text-anchor="middle" fill="#b0aea5" font-size="22">demo20 · blank20</text>
   <rect x="400" y="250" width="300" height="120" stroke="#d97757" fill="#d97757" />
-  <text x="550" y="300" text-anchor="middle" fill="#faf9f5" font-size="32">blank</text>
-  <text x="550" y="338" text-anchor="middle" fill="#b0aea5" font-size="22">empty company</text>
+  <text x="550" y="300" text-anchor="middle" fill="#faf9f5" font-size="32">Odoo 19</text>
+  <text x="550" y="338" text-anchor="middle" fill="#b0aea5" font-size="22">demo19 · blank19</text>
   <g class="fragment fade-in">
     <line x1="705" y1="150" x2="815" y2="210" stroke="#faf9f5" data-arrow />
     <line x1="705" y1="310" x2="815" y2="250" stroke="#faf9f5" data-arrow />
@@ -63,7 +64,7 @@ Note: Same idea as a LAMP server, newer parts. The person who runs beelink looks
 </svg>
 </div>
 
-Note: Each company is its own complete Odoo with its own data. What you do in one does not show up in the other.
+Note: demo has a sample company full of data, blank an empty one, once per Odoo version. Each is its own complete Odoo with its own data: what you do in one does not show up in the others.
 
 ---
 
@@ -72,8 +73,10 @@ Note: Each company is its own complete Odoo with its own data. What you do in on
 | | Address |
 | --- | --- |
 | Start page | `odoo.beelink.home.arpa` |
-| **demo** | `demo.odoo.beelink.home.arpa` |
-| **blank** | `blank.odoo.beelink.home.arpa` |
+| **demo20** | `demo20.odoo.beelink.home.arpa` |
+| **blank20** | `blank20.odoo.beelink.home.arpa` |
+| **demo19** | `demo19.odoo.beelink.home.arpa` |
+| **blank19** | `blank19.odoo.beelink.home.arpa` |
 | **Mailpit** | `mail.odoo.beelink.home.arpa` |
 
 User **admin** · password: ask whoever runs beelink
@@ -98,7 +101,7 @@ Note: Test data has made-up, sometimes real-looking addresses. Without Mailpit a
 
 ## A first test
 
-1. **demo** → Sales → New quotation → Save
+1. **demo20** → Sales → New quotation → Save
 2. **Send** it
 3. **Mailpit**: read the email, open the PDF <!-- .element: class="fragment" -->
 4. Confirm → invoice → **Send** <!-- .element: class="fragment" -->
@@ -106,7 +109,7 @@ Note: Test data has made-up, sometimes real-looking addresses. Without Mailpit a
 
 <p class="hint">Not in Mailpit yet? Wait a few minutes, refresh.</p>
 
-Note: Nothing was sent to anyone, and the customer is still made up.
+Note: Nothing was sent to anyone, and the customer is still made up. Do it again in demo19 to see what changed between the versions.
 
 ---
 
@@ -114,9 +117,9 @@ Note: Nothing was sent to anyone, and the customer is still made up.
 
 | Ask for | You get |
 | --- | --- |
-| "Reset demo" | day one again, in seconds |
-| "Save demo as *before-import*" | a bookmark of right now |
-| "Put demo back to *before-import*" | everything as bookmarked |
+| "Reset demo20" | day one again, in seconds |
+| "Save demo20 as *before-import*" | a bookmark of right now |
+| "Put demo20 back to *before-import*" | everything as bookmarked |
 
 <p class="hint">A reset fixes almost everything, including slow or stuck.</p>
 
