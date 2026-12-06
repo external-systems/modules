@@ -163,7 +163,7 @@ data and apps are back as configured, and the provisioned admin
 password applies.
 
 ```sh
-odoo-reset --list               # name, URL, data, state, reset copy, exposure
+sudo odoo-reset --list          # name, URL, data, state, reset copy, exposure
 sudo odoo-reset demo            # asks, then resets demo
 sudo odoo-reset demo blank      # several
 sudo odoo-reset --all           # every instance
@@ -175,7 +175,8 @@ A reset restores the **reset copy** (a PostgreSQL template copy of the
 database as first created, plus its files): seconds. The copy is made
 automatically whenever a database is created from scratch. It is
 `stale` in `--list` once the package, addons, demo data, apps or
-language changed; a reset then creates the database from scratch
+language changed (and `unknown` without `sudo`: the copies are
+root-only); a reset then creates the database from scratch
 (minutes with demo data) and makes a new copy. `--clean` does that on
 purpose. The certificate, the CA and both passwords never change.
 Snapshots survive a reset. An unknown name, `--all` with names, a
@@ -224,7 +225,7 @@ no longer started by this module: purge first.
 | it stays down after crashes | `systemctl status odoo-<name>` (start limit hit), then `systemctl reset-failed odoo-<name>` and start it |
 | it was killed | `journalctl -u odoo-<name> | grep -i oom`; raise `memoryMax` or lower `workers` |
 | a request times out | Odoo's `limit_time_*` (`limits.timeCpu`, `.timeReal`) |
-| reset takes minutes | `odoo-reset --list` shows the copy `stale` or `none`; the next reset rebuilds it |
+| reset takes minutes | `sudo odoo-reset --list` shows the copy `stale` or `none`; the next reset rebuilds it |
 | no mail arrives in Mailpit | `systemctl status mailpit-odoo`; the mail queue cron in Odoo (Settings, Technical, Scheduled Actions) |
 | an app is missing after adding it | the next start installs it: `systemctl restart odoo-<name>` |
 
@@ -255,7 +256,7 @@ example on beelink):
     ```
 
 4. Check: `sudo -u postgres psql -l` lists only `odoo-<name>` databases
-   and their `@golden` copies (plus PostgreSQL's own), `odoo-reset --list`
+   and their `@golden` copies (plus PostgreSQL's own), `sudo odoo-reset --list`
    shows the new instances as active with a `ready` copy, and
    `https://odoo.localhost` lists them.
 

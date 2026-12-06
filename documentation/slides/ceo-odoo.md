@@ -81,7 +81,7 @@ Note: demo has a sample company full of data, blank an empty one, once per Odoo 
 
 User **admin** · password: ask whoever runs beelink
 
-<p class="hint">All start with https:// · home network only</p>
+<p class="hint">All start with https:// · home network only · the old demo. and blank. addresses are gone</p>
 
 Note: The laptop needs a one-time setup so it can find beelink and trusts its padlock. "Your connection isn't private" means that setup is missing: stop and ask.
 

@@ -74,9 +74,17 @@ All you need is the Odoo machine's LAN IP address. Open
 
 nginx fills in the address you reached it on, so the lines are right
 whatever DHCP handed out. On the Odoo machine, `odoo-hosts` prints the
-same lines for the address the LAN interface has now. Hosts files have
-no wildcards: one line per name. When the machine's address changes,
-fetch the lines again.
+same lines for the addresses the LAN interfaces have now: one block per
+address when an interface has more than one (either block works; use
+one). Hosts files have no wildcards: one line per name. When the
+machine's address changes, fetch the lines again.
+
+When instances are renamed or removed, **replace** the laptop's old
+lines instead of adding to them. On beelink, `demo` and `blank` became
+`demo19`, `blank19`, `demo20` and `blank20` (Odoo 19 and Odoo 20): an
+old name such as `demo.odoo.beelink.home.arpa` now fails with a
+connection error (nginx refuses names it does not serve), not with an
+Odoo page. The CA stays the same, so step 3 is not needed again.
 
 ### 2. Add them to the Windows hosts file
 
@@ -126,8 +134,9 @@ the machine that ran `clan vars generate`.
 
 ### 4. Open it
 
-`https://odoo.beelink.home.arpa` lists the LAN instances and links
-Mailpit (`https://mail.odoo.beelink.home.arpa`), which shows every mail
+`https://odoo.beelink.home.arpa` lists the LAN instances (on beelink:
+`demo19` and `blank19` on Odoo 19, `demo20` and `blank20` on Odoo 20)
+and links Mailpit (`https://mail.odoo.beelink.home.arpa`), which shows every mail
 the instances sent. Log in as
 `admin` with `clan vars get beelink odoo-passwords/admin-password`.
 

@@ -18,7 +18,7 @@ the package, addons, demo data, apps or language changed since), or with
 --clean, the database is created from scratch (minutes) and a new copy
 is made. Snapshots (odoo-snapshot) are kept. Runs as root.
 
-  --list   show the configured instances
+  --list   show the configured instances (the reset copy column needs root)
   --all    reset every configured instance
   --clean  ignore the reset copy and create the database from scratch
   --yes    do not ask for confirmation (needed without a terminal)
@@ -30,17 +30,24 @@ list() {
     echo "No Odoo instances configured."
     return
   fi
+  # Reset copies live under a root-only directory: without root their
+  # state cannot be read, which is not the same as having none.
+  local root=false
+  [ "$(id -u)" -eq 0 ] && root=true
   printf '%-16s %-40s %-9s %-10s %-11s %s\n' NAME URL DATA STATE RESET-COPY EXPOSED
   jq -r '.[] | [.name, .url, (if .demoData then "demo" else "no-demo" end), .unit,
       ([if .lan then "lan" else empty end, (.publicUrl // empty)] | if length == 0 then "local only" else join(" ") end)] | @tsv' "$instances" |
     while IFS=$'\t' read -r name url data unit exposed; do
       state=$(systemctl is-active "$unit.service" || true)
       copy=none
-      if [ -f "$golden_root/$name/key" ]; then
+      if ! $root; then
+        copy=unknown
+      elif [ -f "$golden_root/$name/key" ]; then
         if [ "$(cat "$golden_root/$name/key")" = "$(field "$name" goldenKey)" ]; then copy=ready; else copy=stale; fi
       fi
       printf '%-16s %-40s %-9s %-10s %-11s %s\n' "$name" "$url" "$data" "$state" "$copy" "$exposed"
     done
+  $root || echo "RESET-COPY needs root: sudo $prog --list"
 }
 
 all=false

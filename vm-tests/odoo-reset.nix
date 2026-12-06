@@ -59,6 +59,13 @@ in {
             machine.fail(f"test -e /var/lib/private/odoo-{name}/data/.golden-pending")
         assert machine.succeed("stat -c '%a %U' /var/lib/odoo-golden").strip() == "700 root"
 
+    with subtest("without root the reset copy is unknown, not none"):
+        listing = machine.succeed("runuser -u nobody -- odoo-reset --list")
+        for name in ("demo", "blank"):
+            [line] = [l for l in listing.splitlines() if l.startswith(name + " ")]
+            assert line.split()[4] == "unknown", listing
+        assert "needs root: sudo odoo-reset --list" in listing, listing
+
     with subtest("seed both instances"):
         for name in ("demo", "blank"):
             probe(machine, name, "partner-create", admin_password, f"seeded-{name}")
