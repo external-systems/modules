@@ -4,7 +4,9 @@
 # new Odoo package and a new app arrive (the "changed" specialisation, as
 # after a nixpkgs bump plus a config edit) and the next start updates
 # every module and installs the app, keeping the data, while the reset
-# copy turns stale.
+# copy turns stale. Last, Odoo 20.0 replaces 19.0 (the "upgraded"
+# specialisation): `-u all` cannot cross a series, so the database is
+# created again from scratch.
 {inputs, ...}: let
   common = import ./_odoo-common.nix {inherit inputs;};
 in {
@@ -13,10 +15,11 @@ in {
     pkgs,
     ...
   }: let
-    odoo = inputs.org-pkgs.packages.${pkgs.stdenv.hostPlatform.system}.odoo19;
+    inherit (inputs.org-pkgs.packages.${pkgs.stdenv.hostPlatform.system}) odoo19 odoo20;
   in {
     imports = [common.module];
     hostSpec.services.odoo.instances.app = {
+      package = odoo19;
       demoData = false;
       modules = ["mail"];
       workers = 1;
@@ -25,8 +28,13 @@ in {
     specialisation.changed.configuration.hostSpec.services.odoo.instances.app = {
       package = lib.mkForce (pkgs.symlinkJoin {
         name = "odoo19-bumped";
-        paths = [odoo];
+        paths = [odoo19];
       });
+      modules = lib.mkForce ["mail" "contacts"];
+    };
+    # A new Odoo series.
+    specialisation.upgraded.configuration.hostSpec.services.odoo.instances.app = {
+      package = lib.mkForce odoo20;
       modules = lib.mkForce ["mail" "contacts"];
     };
     environment.systemPackages = [pkgs.jq];
@@ -100,5 +108,22 @@ in {
         since = machine.succeed("systemctl show -p ExecMainStartTimestamp --value odoo-app.service").strip()
         journal = machine.succeed(f"journalctl -u odoo-app.service --since {shlex.quote(since)}")
         assert "updating all modules" not in journal and "installing apps" not in journal, journal[-2000:]
+
+    with subtest("a new Odoo series: the database is created again"):
+        machine.succeed("/run/booted-system/specialisation/upgraded/bin/switch-to-configuration test >&2")
+        machine.wait_for_unit("odoo-app.service", timeout=1500)
+        machine.wait_until_succeeds(f"curl -sf https://app.{base_domain}/web/login >/dev/null", timeout=300)
+        journal = machine.succeed("journalctl -u odoo-app.service -b")
+        assert "Odoo 20.0 cannot update a 19.0 database" in journal, journal[-3000:]
+        version = machine.succeed(
+            "runuser -u postgres -- psql -qtA -d odoo-app -c "
+            "\"SELECT latest_version FROM ir_module_module WHERE name = 'base'\""
+        ).strip()
+        assert version.startswith("20.0."), version
+        probe_fails(machine, "app", "partner-exists", admin_password, "kept-across-the-bump")
+        probe(machine, "app", "installed", admin_password, "contacts")
+        probe(machine, "app", "neutralized", admin_password)
+        # A new reset copy, made from Odoo 20.0.
+        assert "ready" in machine.succeed("odoo-reset --list")
   '';
 }

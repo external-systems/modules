@@ -37,7 +37,7 @@
   in {
     hostSpec.services.odoo = {
       enable = true;
-      package = inputs.org-pkgs.packages.${pkgs.stdenv.hostPlatform.system}.odoo19;
+      package = inputs.org-pkgs.packages.${pkgs.stdenv.hostPlatform.system}.odoo20;
       provisionSecrets = false;
       caFile = "${tls}/ca.crt";
       tlsCertFile = "${tls}/tls.crt";

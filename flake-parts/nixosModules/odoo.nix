@@ -36,6 +36,8 @@ _: {
   #   snapshots (databases odoo-<name>@snap-<tag>)       /var/lib/odoo-snapshots/<name>
   #
   # Start sequence of odoo-<name> (ExecStartPre, each step idempotent):
+  #   0. as root: a database of another Odoo series (19.0 under 20.0)
+  #      is dropped with its files and reset copy, so step 2 makes it anew
   #   1. runtime config with the master password
   #   2. first start (no .odoo.initialized): create the database with base
   #      + `modules` (+ demo data, + language), neutralize it, mark it
@@ -52,9 +54,9 @@ _: {
   # odoo-purge [NAME...]         list or delete what removed instances left
   # odoo-hosts                   hosts-file lines for LAN clients
   #
-  # Package: pkgs.odoo19 as fixed by external-systems/pkgs overlays.odoo
-  # (part of overlays.default). Plain nixpkgs' odoo19 refuses to evaluate
-  # (insecure pypdf2), so consumers apply the org overlay or set package.
+  # Package: pkgs.odoo20 from external-systems/pkgs overlays.odoo (part
+  # of overlays.default); nixpkgs has no odoo20, so consumers apply the
+  # org overlay or set package.
   #
   # Secrets (clan vars generators, provisionSecrets = true), shared by
   # every instance so adding one never needs `clan vars generate`:
@@ -335,8 +337,13 @@ _: {
       publicUrl = "https://${publicDomain}";
       setBaseUrl = pkgs.writeText "${unit}-set-base-url.py" ''
         params = env["ir.config_parameter"].sudo()
-        params.set_param("web.base.url", "${publicUrl}")
-        params.set_param("web.base.url.freeze", "True")
+        # Odoo 20 types its parameters; 19 and older have set_param.
+        if hasattr(params, "set_str"):
+            params.set_str("web.base.url", "${publicUrl}")
+            params.set_bool("web.base.url.freeze", True)
+        else:
+            params.set_param("web.base.url", "${publicUrl}")
+            params.set_param("web.base.url.freeze", "True")
         env.cr.commit()
       '';
       applyBaseUrl = pkgs.writeShellScript "${unit}-base-url" ''
@@ -370,7 +377,7 @@ _: {
         inherit locations;
       };
     in {
-      inherit name unit stateDir dataDir httpPort geventPort host lanHost publicDomain goldenKey;
+      inherit name unit odoo stateDir dataDir httpPort geventPort host lanHost publicDomain goldenKey;
       inherit (icfg) demoData;
       inherit (icfg.expose) lan;
       url = "https://${host}";
@@ -396,6 +403,8 @@ _: {
           ExecStart = odoo;
           ExecStartPre =
             [
+              # As root: drops a database of another Odoo series.
+              "+${odooSeriesCheck}/bin/odoo-series-check ${name}"
               "${writeRuntimeConfig}"
               "${initDatabase}"
               "${syncDatabase}"
@@ -466,7 +475,7 @@ _: {
 
     # What the scripts know about the configured instances.
     instancesJson = pkgs.writeText "odoo-instances.json" (builtins.toJSON (map (i: {
-        inherit (i) name unit stateDir dataDir httpPort url demoData lan publicUrl goldenKey;
+        inherit (i) name unit odoo stateDir dataDir httpPort url demoData lan publicUrl goldenKey;
       })
       instances));
 
@@ -489,6 +498,7 @@ _: {
     odooSnapshot = mkScript "odoo-snapshot" ./_odoo/snapshot.sh;
     odooPurge = mkScript "odoo-purge" ./_odoo/purge.sh;
     odooGoldenSave = mkScript "odoo-golden-save" ./_odoo/golden-save.sh;
+    odooSeriesCheck = mkScript "odoo-series-check" ./_odoo/series-check.sh;
 
     odooHosts = pkgs.writeShellApplication {
       name = "odoo-hosts";
@@ -635,12 +645,12 @@ _: {
 
       package = lib.mkOption {
         type = lib.types.package;
-        default = pkgs.odoo19;
-        defaultText = lib.literalExpression "pkgs.odoo19";
+        default = pkgs.odoo20;
+        defaultText = lib.literalExpression "pkgs.odoo20";
         description = ''
           Default Odoo package for every instance. The default needs
           external-systems/pkgs overlays.odoo (in overlays.default):
-          nixpkgs' own odoo19 does not evaluate.
+          nixpkgs has no odoo20.
         '';
       };
 
@@ -799,8 +809,10 @@ _: {
               default = cfg.package;
               defaultText = lib.literalExpression "config.hostSpec.services.odoo.package";
               description = ''
-                Odoo package of this instance. When it changes, the next
-                start updates every module (`-u all`).
+                Odoo package of this instance. When it changes within one
+                Odoo series (a newer 20.0), the next start updates every
+                module (`-u all`); a new series (19.0 to 20.0) creates the
+                database again, without its data.
               '';
             };
 

@@ -105,7 +105,7 @@ def main():
         password = args[0]
         data = base64.b64encode(f"vm-test {uuid.uuid4()}".encode()).decode()
         attachment = odoo.execute(
-            password, "ir.attachment", "create", {"name": "vm-test.txt", "datas": data}
+            password, "ir.attachment", "create", {"name": "vm-test.txt", "raw": data}
         )
         [record] = odoo.execute(
             password, "ir.attachment", "read", [attachment], fields=["store_fname"]

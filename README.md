@@ -48,9 +48,9 @@ e.g. `nixosModules.tailscale` or `homeModules.starship`.
   `pkgs.headroom-lean`, and for `homeModules.agents` `pkgs.pi-coding-agent`,
   `pkgs.kimi-code`, `pkgs.claude-code`, `pkgs.artifacthub-mcp` and
   `pkgs.kubernetes-mcp-server`. Apply an overlay that provides them (home's
-  `overlays.default` does). `hostSpec.services.odoo` reads `pkgs.odoo19`
-  as fixed by external-systems/pkgs `overlays.odoo` (in its
-  `overlays.default`): nixpkgs' own odoo19 does not evaluate. It runs
+  `overlays.default` does). `hostSpec.services.odoo` reads `pkgs.odoo20`
+  from external-systems/pkgs `overlays.odoo` (in its
+  `overlays.default`): nixpkgs has no odoo20. It runs
   0..n local Odoo instances for testing at `https://<name>.odoo.localhost`,
   reset in seconds with `odoo-reset`, saved with `odoo-snapshot`, mail
   caught by Mailpit, each optionally exposed to the LAN or (with Let's
