@@ -17,7 +17,7 @@
     (import ./overlay.nix)
     # The VS Code extension sets homeModules.vscodium reads.
     inputs.org-pkgs.overlays.vscode-extensions
-    # The odoo19 hostSpec.services.odoo runs (nixpkgs' does not evaluate).
+    # The odoo20 hostSpec.services.odoo runs (nixpkgs has none).
     inputs.org-pkgs.overlays.odoo
   ];
 

@@ -48,7 +48,7 @@ PostgreSQL (so `odoo-purge` can still clean up).
 | `limits.memorySoft`, `.memoryHard` | `1536`, `2048` | Odoo's per-worker memory limits, MiB |
 | `limits.timeCpu`, `.timeReal` | `600`, `1200` | Odoo's per-request time limits, seconds (generous for imports and reports) |
 | `addons` | `[]` | extra addon packages |
-| `package` | `hostSpec.services.odoo.package` (`pkgs.odoo19`) | Odoo for this instance |
+| `package` | `hostSpec.services.odoo.package` (`pkgs.odoo20`) | Odoo for this instance |
 | `port` | automatic | HTTP port on 127.0.0.1; the websocket port is `port + 1` |
 | `expose.lan` | `false` | also at `https://<name>.odoo.<host>.home.arpa` for the LAN ([details](odoo-access.md)) |
 | `expose.public.enable`, `.domain` | off | also at `https://<domain>` for the internet, Let's Encrypt ([details](odoo-access.md)) |
@@ -121,7 +121,12 @@ Each start runs these steps before Odoo serves:
    neutralizes it and saves it as the instance's **reset copy**.
 2. When the Odoo package or addons changed since the last start (a
    nixpkgs bump), every module is updated (`odoo -u all`), keeping the
-   data. When apps were added to `modules`, they are installed. Removing
+   data. A new Odoo series is different: `-u all` cannot take a 19.0
+   database to 20.0 (that needs Odoo's upgrade service), so before
+   anything else a database of another series is dropped with its files
+   and reset copy, and step 1 creates it again. Its data is lost;
+   snapshots of the old series are useless and can go
+   (`odoo-snapshot rm`). When apps were added to `modules`, they are installed. Removing
    an app from `modules` does not uninstall it; a reset does.
 3. The provisioned admin password is applied when the secret changed.
 
@@ -251,7 +256,7 @@ builder):
 | --- | --- |
 | `odoo` | two instances (demo and no demo) and a machine with none: trusted HTTPS, index page, logins, isolation between instances, websocket, nginx reloads, master password outside the store, loopback only, a killed instance restarting, memory caps, password changes surviving restarts, reboots not re-initialising |
 | `odoo-reset` | the reset copy (made at first start, restored in seconds, `--clean`, stale), resets of one and all instances, snapshots, `odoo-purge` (copies and snapshots too), and every refusal |
-| `odoo-lifecycle` | apps from `modules`, neutralize, mail landing in Mailpit, then a package bump and an added app: `-u all` and the install keep the data |
+| `odoo-lifecycle` | apps from `modules`, neutralize, mail landing in Mailpit, then a package bump and an added app: `-u all` and the install keep the data; then Odoo 19.0 to 20.0: the database is created again |
 | `odoo-lan`, `odoo-public` | exposure: see [Reaching Odoo from other machines](odoo-access.md) |
 | `odoo-firefox` | a home-manager Firefox loads an instance without a certificate error, and does not get past TLS on an untrusted control site |
 | `odoo-chromium` | the same for a Chromium in the user's packages, through each trust path alone: system trust (`security.pki`, read through NSS and p11-kit) and the `CACertificates` policy; with neither it refuses the CA |
