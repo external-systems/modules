@@ -93,6 +93,13 @@ works. If the browser ever says *"Your connection isn't private"*, stop
 and ask: it means that setup is missing or out of date, not that
 something is wrong with Odoo.
 
+!!! note "Used Odoo here before?"
+    The old addresses `demo.odoo.beelink.home.arpa` and
+    `blank.odoo.beelink.home.arpa` are gone; use the four names above
+    (update your bookmarks). If the new names do not open at all ("can't
+    reach this page"), the laptop's one-time setup needs the new names:
+    ask whoever runs beelink.
+
 The **"neutralized database"** notice at the top of the screen is
 expected. It is Odoo's way of saying "this is a test copy, outside
 connections are off".
