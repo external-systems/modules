@@ -140,7 +140,7 @@
       # a host whose GPU Valve does not test on (NVIDIA) can pick its own.
       # On a Steam Deck, jovian.devices.steamdeck sets the same kernel at
       # the same priority, which the unique option would reject.
-      boot.kernelPackages = lib.mkIf (!cfg.steamdeck) (lib.mkDefault pkgs.linuxPackages_jovian);
+      boot.kernelPackages = lib.mkIf (!cfg.steamdeck) (lib.mkDefault pkgs.jovianPackages.linuxPackages);
 
       boot = {
         # Wine/Proton's sync driver (/dev/ntsync, mode 0666 upstream): Proton
@@ -183,9 +183,14 @@
 
       # sched_ext scheduler tuned for interactive and gaming latency. The
       # Valve kernel and nixpkgs kernels both build SCHED_CLASS_EXT.
-      services.scx = {
+      # Desktop boots: scx_loader starts scx_lavd at boot (nixpkgs removed
+      # services.scx for services.scx-loader); `scxctl` switches at run
+      # time. Gaming Mode: Jovian's steam module brings its own scx unit
+      # (SteamOS' scx_lavd flags, started on demand, never at boot), and
+      # only one sched_ext scheduler can attach, so scx_loader stays off.
+      services.scx-loader = lib.mkIf (!gamingMode) {
         enable = true;
-        scheduler = "scx_lavd";
+        config.default_sched = "scx_lavd";
       };
 
       jovian = {
@@ -243,10 +248,25 @@
       programs = {
         steam = {
           enable = true;
-          # Jovian's pkgs.steam adds `-steamdeck -pipewire`. Gaming Mode
-          # (gamescope-session) uses pkgs.steam itself, so this changes
-          # only the desktop's Steam.
-          package = lib.mkIf (!cfg.desktopDeckClient) (pkgs.steam.override {platformArgs = "-pipewire";});
+          # Jovian's Steam (pkgs.jovianPackages.steam; plain pkgs.steam is
+          # nixpkgs' since Jovian's 2026-11 reorganisation) adds `-steamdeck
+          # -pipewire`. Gaming Mode always runs it; this picks only the
+          # desktop's Steam: as is for the Deck client, else `-pipewire`
+          # alone.
+          # Jovian sets the package itself while Gaming Mode is on: the
+          # Deck client takes its value (mkDefault, the same package);
+          # `-pipewire` alone outranks it (mkOverride 99, just above a
+          # plain definition). Jovian's wrapper is not overridable
+          # (.override reaches nixpkgs' steam), so it is called again
+          # with platformArgs.
+          package =
+            if cfg.desktopDeckClient
+            then lib.mkDefault pkgs.jovianPackages.steam
+            else
+              lib.mkOverride 99 (pkgs.jovianPackages.callOverride "${inputs.jovian}/pkgs/steam/fhsenv.nix" {
+                steam' = pkgs.steam;
+                platformArgs = "-pipewire";
+              });
           # Steam Input sends X11 events; extest turns them into uinput so
           # a controller's desktop layout (stick/touchpad as mouse, buttons
           # as keys) also drives native Wayland (Plasma) windows.

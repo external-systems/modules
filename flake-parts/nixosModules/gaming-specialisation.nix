@@ -1,7 +1,7 @@
 # Boot entries for a machine that games and develops:
 #
 # - desktop: the everyday desktop. The jovian module is on (Valve kernel
-#   unless the machine pins one, Steam on the KDE desktop, zram, scx,
+#   unless the machine pins one, Steam on the KDE desktop, zram, scx_lavd,
 #   ntsync, the boot power profile), and the machine boots to the normal
 #   login screen.
 # - gaming: the same system, booting straight into Steam Gaming Mode
