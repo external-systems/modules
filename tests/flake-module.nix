@@ -123,6 +123,22 @@
               jovian.gamingMode = lib.mkForce false;
             };
           }).config;
+        # kamrui-h1 (2026-12): a plain desktop by default, Steam only in
+        # the "steam" specialisation.
+        plainWith = extra:
+          (entryWith ({
+              hostSpec.system = {
+                gamingSpecialisation = {
+                  defaultEntry = "plain";
+                  gamingEntry = false;
+                };
+                jovian.gamingMode = lib.mkForce false;
+              };
+              services.power-profiles-daemon.enable = true;
+            }
+            // extra)).config;
+        plain = plainWith {};
+        plainSteam = plain.specialisation.steam.configuration;
         deskEntry = deck.specialisation.desktop.configuration;
         failed = c: map (a: a.message) (lib.filter (a: !a.assertion) c.assertions);
         parent = entry.config;
@@ -162,6 +178,17 @@
         # Gaming Mode and so no gamer; a gaming default refuses it.
         assert expect (!(desk.specialisation ? gaming) && desk.specialisation ? developer && !(desk.users.users ? gamer) && desk.programs.steam.enable && !desk.hostSpec.system.jovian.desktopDeckClient && failed desk == []) "gamingEntry = false is not desktop + developer without Gaming Mode";
         assert expect (failed (deckWith {imports = [{hostSpec.system.gamingSpecialisation.gamingEntry = false;}];}) != []) "gamingEntry = false accepted with defaultEntry = gaming";
+        # defaultEntry = "plain": no jovian and no Steam by default, but
+        # zram and the boot power profile; jovian and Steam on the desktop
+        # in "steam"; no Gaming Mode anywhere.
+        assert expect (!plain.hostSpec.system.jovian.enable && !plain.programs.steam.enable && !plain.programs.steam.config.enable) "plain default entry has jovian or Steam";
+        assert expect (plain.zramSwap.enable && plain.systemd.services ? power-profile) "plain default entry lost zram or the power profile";
+        assert expect (!(plain.services.scx-loader.enable or false) && !(lib.elem "ntsync" plain.boot.kernelModules)) "plain default entry has scx or ntsync";
+        assert expect (plainSteam.hostSpec.system.jovian.enable && plainSteam.programs.steam.enable && !(plainSteam.jovian.steam.autoStart or false)) "steam entry lost jovian or Steam, or boots Gaming Mode";
+        assert expect (!(plain.specialisation ? gaming) && !(plain.specialisation ? desktop) && plain.specialisation ? developer && !(plain.users.users ? gamer)) "plain: wrong specialisations or a gamer user";
+        assert expect (plain.boot.kernelPackages.kernel.src != plainSteam.boot.kernelPackages.kernel.src) "plain default entry runs the Valve kernel";
+        assert expect (failed plain == [] && failed plainSteam == []) "a plain entry fails its assertions";
+        assert expect (failed (plainWith {imports = [{hostSpec.system.gamingSpecialisation.gamingEntry = lib.mkForce true;}];}) != []) "defaultEntry = plain accepted with gamingEntry = true";
         # The Deck client (-steamdeck) disables the Store on the desktop:
         # the regular client there, the Deck client in the Gaming Mode
         # entry (also its Switch to Desktop), on a Deck's default entry too.

@@ -116,6 +116,12 @@
           '';
         };
       };
+      desktopBasics.enable = lib.mkEnableOption ''
+        only zram (with swappiness for it) and the boot power profile
+        (`powerProfile`), without the rest of jovian (kernel, Steam, scx,
+        ntsync). On whenever jovian is; the gaming specialisation turns
+        it on for a plain default entry
+      '';
       amd = lib.mkOption {
         type = lib.types.bool;
         default = config.hostSpec.hardware.gpu.amd.enable or false;
@@ -128,178 +134,184 @@
       inputs.jovian.nixosModules.default
     ];
 
-    config = lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = gamingMode -> (config.users.users.${cfg.user}.isNormalUser or false);
-          message = "hostSpec.system.jovian.user: Gaming Mode logs in as \"${cfg.user}\", which is not a normal user on this machine.";
-        }
-      ];
-
-      # Valve vendor kernel by default for every jovian machine. mkDefault so
-      # a host whose GPU Valve does not test on (NVIDIA) can pick its own.
-      # On a Steam Deck, jovian.devices.steamdeck sets the same kernel at
-      # the same priority, which the unique option would reject.
-      boot.kernelPackages = lib.mkIf (!cfg.steamdeck) (lib.mkDefault pkgs.jovianPackages.linuxPackages);
-
-      boot = {
-        # Wine/Proton's sync driver (/dev/ntsync, mode 0666 upstream): Proton
-        # 10 and GE use it when present; cuts CPU overhead in Windows games.
-        kernelModules = ["ntsync"];
-        kernel.sysctl."vm.swappiness" = lib.mkDefault 180; # zram, not disk
-      };
-
-      # Plasma's power slider is power-profiles-daemon, which only remembers
-      # the last choice; set the chosen profile at every boot.
-      systemd.services.power-profile = lib.mkIf (cfg.powerProfile.enable && config.services.power-profiles-daemon.enable) {
-        description = "Set the ${cfg.powerProfile.profile} power profile";
-        after = ["power-profiles-daemon.service"];
-        requires = ["power-profiles-daemon.service"];
-        wantedBy = ["multi-user.target"];
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${lib.getExe' config.services.power-profiles-daemon.package "powerprofilesctl"} set ${cfg.powerProfile.profile}";
-        };
-      };
-
-      # Gaming Mode's display: SteamOS hard-codes `-O '*',eDP-1` in its
-      # session script, so put the machine's connectors in front of it.
-      nixpkgs.overlays = lib.mkIf (cfg.outputs != []) [
-        (_: prev: {
-          gamescope-session = prev.gamescope-session.overrideAttrs (old: {
-            postPatch =
-              (old.postPatch or "")
-              + ''
-                substituteInPlace gamescope-session \
-                  --replace-fail "-O '*',eDP-1" "-O '${lib.concatStringsSep "," cfg.outputs},*'"
-              '';
-          });
-        })
-      ];
-
-      # Compressed RAM swap: big modpacks or a browser beside a game stop
-      # paging to disk.
-      zramSwap.enable = true;
-
-      # sched_ext scheduler tuned for interactive and gaming latency. The
-      # Valve kernel and nixpkgs kernels both build SCHED_CLASS_EXT.
-      # Desktop boots: scx_loader starts scx_lavd at boot (nixpkgs removed
-      # services.scx for services.scx-loader); `scxctl` switches at run
-      # time. Gaming Mode: Jovian's steam module brings its own scx unit
-      # (SteamOS' scx_lavd flags, started on demand, never at boot), and
-      # only one sched_ext scheduler can attach, so scx_loader stays off.
-      services.scx-loader = lib.mkIf (!gamingMode) {
-        enable = true;
-        config.default_sched = "scx_lavd";
-      };
-
-      jovian = {
-        hardware.has.amd.gpu = cfg.amd;
-        # Plugin loader for Gaming Mode's Quick Access Menu. Deck only: its
-        # useful plugins (TDP, fan, battery) target handheld hardware, and it
-        # opens Steam's CEF debugger, so PCs stay without it.
-        decky-loader.enable = cfg.steamdeck && gamingMode;
-        devices.steamdeck.enable = cfg.steamdeck;
-        # autoStart reuses SDDM (autologin, gamescope-wayland as default
-        # session), so it composes with the kde module.
-        steam = lib.mkIf gamingMode {
-          enable = true;
-          autoStart = true;
-          inherit (cfg) user desktopSession;
-          # programs.steam.extraCompatPackages (GE-Proton, and the tools
-          # steam-config-nix adds) reach Steam only through the wrapper
-          # around programs.steam.package. Gaming Mode starts Jovian's own
-          # pkgs.steam, so without this its Steam has no GE-Proton: games
-          # mapped to it cannot be installed, and Steam's update check
-          # deletes their Windows files.
-          environment.STEAM_EXTRA_COMPAT_TOOLS_PATHS =
-            lib.makeSearchPathOutput "steamcompattool" "" config.programs.steam.extraCompatPackages;
-        };
-      };
-      services.orca.enable = false; # Disable screen reader
-      networking.networkmanager.enable = lib.mkForce true; # Steam UI needs networkmanager
-
-      hardware = {
-        graphics.enable32Bit = true;
-        xone.enable = true;
-      };
-      environment.systemPackages = with pkgs; [
-        steam-rom-manager # App for adding 3rd party games/ROMs as Steam launch items
-        steam-run
-        (pkgs.heroic.override {
-          extraPkgs = p:
-            with p; [
-              pureGamescope
-              gamemode
-              mangohud
-              winetricks
-              cabextract
-            ];
-        })
-      ];
-
-      # Steam
-      #
-      # Set game launcher: gamemoderun %command%
-      #   Set this for each game in Steam, if the game could benefit from a minor
-      #   performance tweak: YOUR_GAME > Properties > General > Launch > Options
-      #   It's a modest tweak that may not be needed. Jovian is optimized for
-      #   high performance by default.
-      programs = {
-        steam = {
-          enable = true;
-          # Jovian's Steam (pkgs.jovianPackages.steam; plain pkgs.steam is
-          # nixpkgs' since Jovian's 2026-11 reorganisation) adds `-steamdeck
-          # -pipewire`. Gaming Mode always runs it; this picks only the
-          # desktop's Steam: as is for the Deck client, else `-pipewire`
-          # alone.
-          # Jovian sets the package itself while Gaming Mode is on: the
-          # Deck client takes its value (mkDefault, the same package);
-          # `-pipewire` alone outranks it (mkOverride 99, just above a
-          # plain definition). Jovian's wrapper is not overridable
-          # (.override reaches nixpkgs' steam), so it is called again
-          # with platformArgs.
-          package =
-            if cfg.desktopDeckClient
-            then lib.mkDefault pkgs.jovianPackages.steam
-            else
-              lib.mkOverride 99 (pkgs.jovianPackages.callOverride "${inputs.jovian}/pkgs/steam/fhsenv.nix" {
-                steam' = pkgs.steam;
-                platformArgs = "-pipewire";
-              });
-          # Steam Input sends X11 events; extest turns them into uinput so
-          # a controller's desktop layout (stick/touchpad as mouse, buttons
-          # as keys) also drives native Wayland (Plasma) windows.
-          extest.enable = true;
-          # Winetricks for Proton prefixes (fonts, runtimes, EA app fixes).
-          protontricks.enable = true;
-          remotePlay.openFirewall = true;
-          dedicatedServer.openFirewall = true;
-          localNetworkGameTransfers.openFirewall = true;
-          extraCompatPackages = with pkgs; [
-            proton-ge-bin
-          ];
-        };
-        gamescope = {
-          enable = true;
-          package = pureGamescope;
-        };
-        gamemode = {
-          enable = true;
-          settings = lib.optionalAttrs cfg.amd {
-            general.renice = 10;
-            gpu = {
-              apply_gpu_optimisations = "accept-responsibility"; # For systems with AMD GPUs
-              gpu_device = 0;
-              amd_performance_level = "high";
-            };
+    config = lib.mkMerge [
+      # Everyday-desktop parts, also without the rest of jovian.
+      (lib.mkIf (cfg.enable || cfg.desktopBasics.enable) {
+        # Plasma's power slider is power-profiles-daemon, which only remembers
+        # the last choice; set the chosen profile at every boot.
+        systemd.services.power-profile = lib.mkIf (cfg.powerProfile.enable && config.services.power-profiles-daemon.enable) {
+          description = "Set the ${cfg.powerProfile.profile} power profile";
+          after = ["power-profiles-daemon.service"];
+          requires = ["power-profiles-daemon.service"];
+          wantedBy = ["multi-user.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe' config.services.power-profiles-daemon.package "powerprofilesctl"} set ${cfg.powerProfile.profile}";
           };
         };
-        appimage = {
-          enable = true;
-          binfmt = true;
+
+        # Compressed RAM swap: big modpacks or a browser beside a game stop
+        # paging to disk.
+        zramSwap.enable = true;
+
+        boot.kernel.sysctl."vm.swappiness" = lib.mkDefault 180; # zram, not disk
+      })
+
+      (lib.mkIf cfg.enable {
+        assertions = [
+          {
+            assertion = gamingMode -> (config.users.users.${cfg.user}.isNormalUser or false);
+            message = "hostSpec.system.jovian.user: Gaming Mode logs in as \"${cfg.user}\", which is not a normal user on this machine.";
+          }
+        ];
+
+        # Valve vendor kernel by default for every jovian machine. mkDefault so
+        # a host whose GPU Valve does not test on (NVIDIA) can pick its own.
+        # On a Steam Deck, jovian.devices.steamdeck sets the same kernel at
+        # the same priority, which the unique option would reject.
+        boot.kernelPackages = lib.mkIf (!cfg.steamdeck) (lib.mkDefault pkgs.jovianPackages.linuxPackages);
+
+        boot = {
+          # Wine/Proton's sync driver (/dev/ntsync, mode 0666 upstream): Proton
+          # 10 and GE use it when present; cuts CPU overhead in Windows games.
+          kernelModules = ["ntsync"];
         };
-      };
-    };
+
+        # Gaming Mode's display: SteamOS hard-codes `-O '*',eDP-1` in its
+        # session script, so put the machine's connectors in front of it.
+        nixpkgs.overlays = lib.mkIf (cfg.outputs != []) [
+          (_: prev: {
+            gamescope-session = prev.gamescope-session.overrideAttrs (old: {
+              postPatch =
+                (old.postPatch or "")
+                + ''
+                  substituteInPlace gamescope-session \
+                    --replace-fail "-O '*',eDP-1" "-O '${lib.concatStringsSep "," cfg.outputs},*'"
+                '';
+            });
+          })
+        ];
+
+        # sched_ext scheduler tuned for interactive and gaming latency. The
+        # Valve kernel and nixpkgs kernels both build SCHED_CLASS_EXT.
+        # Desktop boots: scx_loader starts scx_lavd at boot (nixpkgs removed
+        # services.scx for services.scx-loader); `scxctl` switches at run
+        # time. Gaming Mode: Jovian's steam module brings its own scx unit
+        # (SteamOS' scx_lavd flags, started on demand, never at boot), and
+        # only one sched_ext scheduler can attach, so scx_loader stays off.
+        services.scx-loader = lib.mkIf (!gamingMode) {
+          enable = true;
+          config.default_sched = "scx_lavd";
+        };
+
+        jovian = {
+          hardware.has.amd.gpu = cfg.amd;
+          # Plugin loader for Gaming Mode's Quick Access Menu. Deck only: its
+          # useful plugins (TDP, fan, battery) target handheld hardware, and it
+          # opens Steam's CEF debugger, so PCs stay without it.
+          decky-loader.enable = cfg.steamdeck && gamingMode;
+          devices.steamdeck.enable = cfg.steamdeck;
+          # autoStart reuses SDDM (autologin, gamescope-wayland as default
+          # session), so it composes with the kde module.
+          steam = lib.mkIf gamingMode {
+            enable = true;
+            autoStart = true;
+            inherit (cfg) user desktopSession;
+            # programs.steam.extraCompatPackages (GE-Proton, and the tools
+            # steam-config-nix adds) reach Steam only through the wrapper
+            # around programs.steam.package. Gaming Mode starts Jovian's own
+            # pkgs.steam, so without this its Steam has no GE-Proton: games
+            # mapped to it cannot be installed, and Steam's update check
+            # deletes their Windows files.
+            environment.STEAM_EXTRA_COMPAT_TOOLS_PATHS =
+              lib.makeSearchPathOutput "steamcompattool" "" config.programs.steam.extraCompatPackages;
+          };
+        };
+        services.orca.enable = false; # Disable screen reader
+        networking.networkmanager.enable = lib.mkForce true; # Steam UI needs networkmanager
+
+        hardware = {
+          graphics.enable32Bit = true;
+          xone.enable = true;
+        };
+        environment.systemPackages = with pkgs; [
+          steam-rom-manager # App for adding 3rd party games/ROMs as Steam launch items
+          steam-run
+          (pkgs.heroic.override {
+            extraPkgs = p:
+              with p; [
+                pureGamescope
+                gamemode
+                mangohud
+                winetricks
+                cabextract
+              ];
+          })
+        ];
+
+        # Steam
+        #
+        # Set game launcher: gamemoderun %command%
+        #   Set this for each game in Steam, if the game could benefit from a minor
+        #   performance tweak: YOUR_GAME > Properties > General > Launch > Options
+        #   It's a modest tweak that may not be needed. Jovian is optimized for
+        #   high performance by default.
+        programs = {
+          steam = {
+            enable = true;
+            # Jovian's Steam (pkgs.jovianPackages.steam; plain pkgs.steam is
+            # nixpkgs' since Jovian's 2026-11 reorganisation) adds `-steamdeck
+            # -pipewire`. Gaming Mode always runs it; this picks only the
+            # desktop's Steam: as is for the Deck client, else `-pipewire`
+            # alone.
+            # Jovian sets the package itself while Gaming Mode is on: the
+            # Deck client takes its value (mkDefault, the same package);
+            # `-pipewire` alone outranks it (mkOverride 99, just above a
+            # plain definition). Jovian's wrapper is not overridable
+            # (.override reaches nixpkgs' steam), so it is called again
+            # with platformArgs.
+            package =
+              if cfg.desktopDeckClient
+              then lib.mkDefault pkgs.jovianPackages.steam
+              else
+                lib.mkOverride 99 (pkgs.jovianPackages.callOverride "${inputs.jovian}/pkgs/steam/fhsenv.nix" {
+                  steam' = pkgs.steam;
+                  platformArgs = "-pipewire";
+                });
+            # Steam Input sends X11 events; extest turns them into uinput so
+            # a controller's desktop layout (stick/touchpad as mouse, buttons
+            # as keys) also drives native Wayland (Plasma) windows.
+            extest.enable = true;
+            # Winetricks for Proton prefixes (fonts, runtimes, EA app fixes).
+            protontricks.enable = true;
+            remotePlay.openFirewall = true;
+            dedicatedServer.openFirewall = true;
+            localNetworkGameTransfers.openFirewall = true;
+            extraCompatPackages = with pkgs; [
+              proton-ge-bin
+            ];
+          };
+          gamescope = {
+            enable = true;
+            package = pureGamescope;
+          };
+          gamemode = {
+            enable = true;
+            settings = lib.optionalAttrs cfg.amd {
+              general.renice = 10;
+              gpu = {
+                apply_gpu_optimisations = "accept-responsibility"; # For systems with AMD GPUs
+                gpu_device = 0;
+                amd_performance_level = "high";
+              };
+            };
+          };
+          appimage = {
+            enable = true;
+            binfmt = true;
+          };
+        };
+      })
+    ];
   };
 }
