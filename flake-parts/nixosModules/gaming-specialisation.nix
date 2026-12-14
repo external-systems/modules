@@ -14,6 +14,9 @@
 # people use). `defaultEntry` picks which of desktop and gaming is the machine's
 # default boot entry; the other one becomes a specialisation named after
 # it ("gaming" or "desktop"). A Steam Deck sets defaultEntry = "gaming".
+# defaultEntry = "plain" (with gamingEntry = false) boots a plain desktop
+# without jovian (own kernel, no Steam; zram and the boot power profile
+# stay) and puts the desktop entry in a "steam" specialisation.
 #
 # Anything else the gaming entry needs goes in `configuration`, which
 # only works while gaming is the specialisation: with defaultEntry =
@@ -33,9 +36,12 @@
     # `or`: works without nixosModules.developer-specialisation too.
     developer = config.hostSpec.system.developerSpecialisation.active or false;
     gamingDefault = cfg.defaultEntry == "gaming";
+    plain = cfg.defaultEntry == "plain";
     other =
       if gamingDefault
       then "desktop"
+      else if plain
+      then "steam"
       else "gaming";
   in {
     options.hostSpec.system.gamingSpecialisation = {
@@ -44,14 +50,17 @@
         booting into Steam Gaming Mode; see this file's header
       '';
       defaultEntry = lib.mkOption {
-        type = lib.types.enum ["desktop" "gaming"];
+        type = lib.types.enum ["desktop" "gaming" "plain"];
         default = "desktop";
         example = "gaming";
         description = ''
           Which entry the machine boots by default. "desktop" boots the
           KDE login screen and adds a "gaming" specialisation; "gaming"
           boots Gaming Mode and adds a "desktop" specialisation (a Steam
-          Deck).
+          Deck). "plain" boots without jovian (the machine's own kernel,
+          no Steam; zram and the boot power profile stay) and adds a
+          "steam" specialisation: the desktop entry (jovian, Steam on the
+          desktop). Needs gamingEntry = false.
         '';
       };
       gamingEntry = lib.mkOption {
@@ -83,7 +92,7 @@
         type = lib.types.bool;
         default = false;
         internal = true;
-        description = "True inside the desktop or gaming specialisation; set by this module, never by a machine.";
+        description = "True inside the desktop, gaming or steam specialisation; set by this module, never by a machine.";
       };
       active = lib.mkOption {
         type = lib.types.bool;
@@ -95,6 +104,10 @@
 
     config = lib.mkIf cfg.enable {
       assertions = [
+        {
+          assertion = !(plain && cfg.gamingEntry);
+          message = "hostSpec.system.gamingSpecialisation.defaultEntry = \"plain\" needs gamingEntry = false: its one specialisation is the \"steam\" desktop entry.";
+        }
         {
           assertion = cfg.gamingEntry || !gamingDefault;
           message = "hostSpec.system.gamingSpecialisation.gamingEntry = false needs defaultEntry = \"desktop\": the default entry is the gaming entry.";
@@ -108,15 +121,20 @@
           '';
         }
       ];
-      specialisation.${other} = lib.mkIf (cfg.gamingEntry || gamingDefault) {
+      specialisation.${other} = lib.mkIf (cfg.gamingEntry || gamingDefault || plain) {
         configuration = {
-          imports = lib.optional (!gamingDefault) cfg.configuration;
+          imports = lib.optional (!gamingDefault && !plain) cfg.configuration;
           hostSpec.system.gamingSpecialisation.alternate = true;
         };
       };
       hostSpec.system = {
-        gamingSpecialisation.active = !developer && (gamingDefault != cfg.alternate);
-        jovian.enable = !developer;
+        gamingSpecialisation.active = !developer && !plain && (gamingDefault != cfg.alternate);
+        # plain: jovian only in the "steam" specialisation; the default
+        # entry keeps zram and the power profile (desktopBasics).
+        jovian = {
+          enable = !developer && (!plain || cfg.alternate);
+          desktopBasics.enable = plain && !developer;
+        };
       };
     };
   };
