@@ -47,7 +47,6 @@
         enable = true;
         bufferMax = 67108864;
       };
-      tailscale.enable = true;
       warp.enable = true;
     };
     services = {

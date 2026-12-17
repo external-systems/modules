@@ -38,7 +38,7 @@ inputs.modules = {
 
 Every module is off until its `hostSpec.*` (NixOS) or `homeSpec.*`
 (home-manager) option enables it. Single modules are exported too, e.g.
-`nixosModules.tailscale` or `homeModules.starship`.
+`nixosModules.warp` or `homeModules.starship`.
 
 ## What the consumer provides
 

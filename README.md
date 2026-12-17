@@ -39,7 +39,7 @@ inputs.modules = {
 Every module is off until its `hostSpec.*` (NixOS) or `homeSpec.*`
 (home-manager) option enables it, so importing `default` changes nothing
 else except the defaults listed below. Single modules are exported too,
-e.g. `nixosModules.tailscale` or `homeModules.starship`.
+e.g. `nixosModules.warp` or `homeModules.starship`.
 
 ### What the consumer provides
 
@@ -65,7 +65,7 @@ e.g. `nixosModules.tailscale` or `homeModules.starship`.
 - **Package choice.** Modules use plain `pkgs` and never pin a nixpkgs
   branch. To take a package from elsewhere (e.g. unstable), set the
   package option: the upstream one (`programs.ghostty.package`,
-  `services.tailscale.package`, ...) or this repo's
+  `services.ollama.package`, ...) or this repo's
   (`hostSpec.services.ollama.package`, `hostSpec.hardware.gpu.amd.packages`,
   `hostSpec.hardware.gpu.nvidia.packages`,
   `homeSpec.programs.media.packages`, `homeSpec.agents.mcp.github.package`).
