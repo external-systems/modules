@@ -19,9 +19,24 @@
     options.hostSpec.networking.tailscale = {
       enable = lib.mkEnableOption "default tailscale configuration";
       systray = lib.mkEnableOption "systray";
+      operatorFollowsSession = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.systray;
+        defaultText = lib.literalExpression "config.hostSpec.networking.tailscale.systray";
+        description = ''
+          Make whoever starts a graphical session the Tailscale operator, so
+          the tray can connect and switch without sudo. tailscaled takes one
+          operator only; the last desktop user to log in holds it. Each
+          normal user may run exactly `tailscale set --operator=<self>`
+          through sudo without a password, nothing else.
+        '';
+      };
     };
 
-    config = lib.mkIf cfg.enable {
+    config = lib.mkIf cfg.enable (let
+      tailscaleBin = lib.getExe' config.services.tailscale.package "tailscale";
+      humans = lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users);
+    in {
       services.tailscale = {
         inherit (cfg) enable;
         openFirewall = true;
@@ -82,9 +97,22 @@
           Type = "simple";
           Restart = "on-failure";
           RestartSec = "5s";
-          ExecStart = "${lib.getExe' config.services.tailscale.package "tailscale"} systray";
+          # "-": a user without the sudo rule still gets the tray
+          ExecStartPre = lib.mkIf cfg.operatorFollowsSession "-/run/wrappers/bin/sudo -n ${tailscaleBin} set --operator=%u";
+          ExecStart = "${tailscaleBin} systray";
         };
       };
-    };
+
+      security.sudo.extraRules = lib.mkIf cfg.operatorFollowsSession (map (user: {
+          users = [user];
+          commands = [
+            {
+              command = "${tailscaleBin} set --operator=${user}";
+              options = ["NOPASSWD"];
+            }
+          ];
+        })
+        humans);
+    });
   };
 }
