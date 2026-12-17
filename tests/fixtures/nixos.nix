@@ -53,6 +53,10 @@
       docker.enable = true;
       flatpak.enable = true;
       kde.enable = true;
+      mdmesh = {
+        enable = true;
+        domain = "mdmesh.example.com";
+      };
       nix-ld.enable = true;
       nix.enable = true;
       ollama.enable = true;
