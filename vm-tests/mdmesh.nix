@@ -50,6 +50,14 @@ in {
       hostSpec.services.mdmesh = {
         enable = true;
         inherit domain;
+        # A stand-in APK with its checksum, as android-apk's package has.
+        apks = [
+          (pkgs.runCommand "test-apk" {} ''
+            mkdir $out
+            echo "not really an apk" > $out/test.apk
+            (cd $out && sha256sum test.apk > test.apk.sha256)
+          '')
+        ];
       };
       # No registry in the VM: load each image from the store, by the
       # tag it is loaded under (a loaded archive has no registry digest).
@@ -120,6 +128,17 @@ in {
         # X-Forwarded-Proto only from a trusted proxy).
         internet.succeed(f"curl -sI http://{domain}/ | grep -i '^location: https://' >/dev/null")
         internet.succeed(f"curl -sI --cacert {root} https://{domain}/ | grep -i '^strict-transport-security' >/dev/null")
+
+    with subtest("nginx serves the listed APKs and their checksums"):
+        internet.succeed(f"{https('/apks/test.apk')} -o /tmp/test.apk")
+        internet.succeed("grep -x 'not really an apk' /tmp/test.apk")
+        internet.succeed(f"{https('/apks/test.apk.sha256')} | sed 's|test.apk|/tmp/test.apk|' | sha256sum -c")
+        headers = internet.succeed(f"curl -sI --cacert {root} https://{domain}/apks/test.apk")
+        assert "application/vnd.android.package-archive" in headers, headers
+        assert "no-cache" in headers, headers
+        # No directory listing, and an unknown file is a 404 from nginx.
+        internet.fail(f"{https('/apks/')}")
+        internet.fail(f"{https('/apks/missing.apk')}")
 
     with subtest("a restart keeps the data and does not seed again"):
         password = server.succeed("cat /var/lib/mdmesh/admin-password")

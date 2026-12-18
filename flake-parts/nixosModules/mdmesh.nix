@@ -15,6 +15,8 @@
   #   mdmesh-web                           MDMesh's own edge (Caddy + console),
   #                                        published on 127.0.0.1:port only
   # nginx (80/443) -> 127.0.0.1:port -> the edge -> server and supervisor.
+  # With `apks`, nginx also serves those packages' APKs from the store at
+  # https://<domain>/apks/, for the console's "Use a link" (no upload).
   #
   # Kept out on purpose: the supervisor's one-click updates and rollbacks
   # (APPLY_SUPPORTED=0, no container socket); updates are an image bump
@@ -155,6 +157,31 @@
         echo "fresh MDMesh at ${baseUrl}: user admin, password in ${stateDir}/admin-password"
       '';
     };
+
+    # Every *.apk at the top of each `apks` package, with the *.apk.sha256
+    # next to it when the package has one. Two packages giving the same
+    # file name, or a package with no APK, fail the build here rather
+    # than serve the wrong file.
+    apkDir = pkgs.runCommand "mdmesh-apks" {} ''
+      mkdir $out
+      for pkg in ${lib.escapeShellArgs cfg.apks}; do
+        found=
+        for f in "$pkg"/*.apk "$pkg"/*.apk.sha256; do
+          [ -e "$f" ] || continue
+          name=$(basename "$f")
+          if [ -e "$out/$name" ]; then
+            echo "hostSpec.services.mdmesh.apks: $name comes from two packages" >&2
+            exit 1
+          fi
+          ln -s "$f" "$out/$name"
+          case $name in *.apk) found=1 ;; esac
+        done
+        if [ -z "$found" ]; then
+          echo "hostSpec.services.mdmesh.apks: no *.apk at the top of $pkg" >&2
+          exit 1
+        fi
+      done
+    '';
   in {
     options.hostSpec.services.mdmesh = {
       enable = lib.mkEnableOption "an MDMesh test instance (containers behind nginx, no backups)";
@@ -205,6 +232,21 @@
         default = "";
         example = "-Xmx1g";
         description = "Extra JVM options for the server (upstream's SERVER_JAVA_OPTS).";
+      };
+
+      apks = lib.mkOption {
+        type = lib.types.listOf lib.types.package;
+        default = [];
+        example = lib.literalExpression "[inputs.android-apk.packages.x86_64-linux.apk]";
+        description = ''
+          Packages whose APKs nginx serves read-only from the Nix store at
+          `https://<domain>/apks/<file>.apk`, for the console's Apps >
+          Custom APK > Use a link. Each package's top-level `*.apk` files
+          are served under their own names, with a `*.apk.sha256` beside
+          them when the package has one (the checksum the console asks
+          for). Anyone who knows a URL can download it: list only APKs
+          that may be public. No directory listing.
+        '';
       };
     };
 
@@ -349,15 +391,30 @@
           enableACME = true;
           forceSSL = true;
           extraConfig = "client_max_body_size 600m;";
-          locations."/" = {
-            proxyPass = "http://127.0.0.1:${toString cfg.port}";
-            proxyWebsockets = true;
-            recommendedProxySettings = true;
-            extraConfig = ''
-              proxy_request_buffering off;
-              proxy_read_timeout 3600s;
-              proxy_send_timeout 3600s;
-            '';
+          locations = {
+            "/" = {
+              proxyPass = "http://127.0.0.1:${toString cfg.port}";
+              proxyWebsockets = true;
+              recommendedProxySettings = true;
+              extraConfig = ''
+                proxy_request_buffering off;
+                proxy_read_timeout 3600s;
+                proxy_send_timeout 3600s;
+              '';
+            };
+            # MDMesh's edge has no /apks/ route, so nothing upstream is hidden.
+            "/apks/" = lib.mkIf (cfg.apks != []) {
+              alias = "${apkDir}/";
+              extraConfig = ''
+                types {
+                  application/vnd.android.package-archive apk;
+                  text/plain sha256;
+                }
+                default_type application/octet-stream;
+                # A new build keeps its file name: always revalidate.
+                add_header Cache-Control "no-cache" always;
+              '';
+            };
           };
         };
       };

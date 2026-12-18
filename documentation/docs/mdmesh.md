@@ -63,6 +63,33 @@ hostSpec.services.mdmesh = {
 - Start over: `mdmesh-reset --yes` deletes every device, user and
   file, then starts and seeds a fresh instance.
 
+## Serving your own APKs
+
+`apks` takes packages that build APKs. nginx serves each package's
+top-level `*.apk` from the Nix store, read-only, so the console can add
+it with **Apps → Custom APK → Use a link** instead of an upload:
+
+```nix
+hostSpec.services.mdmesh.apks = [
+  inputs.android-apk.packages.x86_64-linux.apk
+];
+```
+
+```
+https://<domain>/apks/android-apk-demo.apk
+https://<domain>/apks/android-apk-demo.apk.sha256   # the checksum the console asks for
+```
+
+- A package can ship `<name>.apk.sha256` (`sha256sum` output) next to
+  the APK; it is served too.
+- Two packages with the same file name, or a package with no APK, fail
+  the build.
+- No directory listing, but no login either: anyone with a URL can
+  download it. List only APKs that may be public.
+- A new APK arrives with a flake update and a deploy. Its file name
+  stays the same, so add it in the console as a new version of the
+  same app (link plus the new checksum).
+
 ## Start order
 
 1. `mdmesh-setup` makes the secrets on the first start
@@ -77,5 +104,5 @@ hostSpec.services.mdmesh = {
 
 `vm-test mdmesh` (or `--remote`) loads the release images from the
 store and gets a certificate from pebble. It checks the seed, HTTPS
-through nginx and the edge, HSTS (so the edge trusts nginx), and that
-a restart keeps the data.
+through nginx and the edge, HSTS (so the edge trusts nginx), the
+`apks` files and their checksum, and that a restart keeps the data.
