@@ -514,11 +514,11 @@
         "skills-terraform": "skills-terraform"
       },
       "locked": {
-        "lastModified": 1797693093,
-        "narHash": "sha256-3s5mq0QnwL7AsTZDvC0oyetXxc/Cwco04UUg4ev6tXk=",
+        "lastModified": 1797695150,
+        "narHash": "sha256-bVtkiitVto3a6VTEYSyWS+eObxmdqzMaXy6eunQb0dY=",
         "owner": "external-systems",
         "repo": "skills",
-        "rev": "f197d0ac56cb64e9d41a41f7992c4ad287dda94b",
+        "rev": "756d77f328100b2eb054d9f848a8328d8c416bdc",
         "type": "github"
       },
       "original": {
