@@ -270,7 +270,7 @@ build-time fakes.
 
 ## VM tests
 
-Run by hand, never in CI (`vm-test <name> --remote` builds on the remote
+Run by hand, never in `checks` (`vm-test <name> --remote` builds on the remote
 builder):
 
 | Test | Covers |

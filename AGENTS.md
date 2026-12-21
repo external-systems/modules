@@ -23,8 +23,8 @@ vars, packages, overlays or fleet values. Every module is off until its
 ## Rules
 - Load the `nix-style` skill before editing any `.nix` file.
 - No dev-only inputs: formatting and docs come from org-pkgs (nix-style skill).
-- A new service module should come with a VM test in `vm-tests/`. VM tests run only by hand: never in `checks` or CI. They stay hermetic: secrets are fakes built at build time, with `provisionSecrets = false` and explicit secret-file options.
+- A new service module should come with a VM test in `vm-tests/`. VM tests run only by hand: never in `checks`. They stay hermetic: secrets are fakes built at build time, with `provisionSecrets = false` and explicit secret-file options.
 - A new toggle gets turned on in `tests/fixtures/nixos.nix` so `checks.eval-all-enabled` covers it.
 - Modules use plain `pkgs` and expose package options; never pin a nixpkgs branch here.
 - No IP literals or account ids: they come from the values flake (external-systems/secrets or not-secrets).
-- Work on a branch and open a PR. Never push to `main`.
+- Work on a branch and open a PR. Never push to `main`. Push with `push`, never bare `git push`: the check is local (the `pre-push` hook runs `check`; GitHub Actions checks nothing) and `push` posts the status `local / flake-check` a merge needs.

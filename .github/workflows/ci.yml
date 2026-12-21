@@ -1,22 +1,21 @@
-# Org standard CI: the external-systems/pkgs org-ci workflow. `nix flake
-# check` on PRs (not drafts) and the merge queue; on main, the docs/slides
-# deploy to GitHub Pages and a 0.<minor>.<commits> release (the
-# queue already checked that commit).
+# Org standard CI: the external-systems/pkgs org-ci workflow, on main
+# only: the docs/slides deploy to GitHub Pages and a
+# <major>.<minor>.<commits> release. Nothing runs on a pull request and
+# nothing runs `nix flake check`: the check is local (the org shell's
+# pre-push hook and `push`, pkgs documentation/docs/ci.md).
 #
-# Required status check for the ruleset: "ci / flake-check".
+# Required status for the ruleset: "local / flake-check", posted by `push`.
 #
 # Private flake inputs (e.g. external-systems/secrets): give the repo the
-# NIX_APP_ID + NIX_APP_PRIVATE_KEY org secrets and add
+# NIX_APP_CLIENT_ID org variable and NIX_APP_PRIVATE_KEY org secret and add
 # `private-repos: secrets` under `with:`.
+#
+# Docs that must not be published: add `pages: false` under `with:`.
 name: ci
 
 on:
   push:
     branches: [main]
-  # Drafts skip the check; ready_for_review runs it.
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  merge_group:
   workflow_dispatch:
 
 permissions: {}
@@ -27,7 +26,6 @@ jobs:
     # The union org-ci's jobs need; each job narrows it to its own.
     permissions:
       contents: write
-      actions: write
       pages: write
       id-token: write
     with:
