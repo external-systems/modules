@@ -5,13 +5,12 @@ out of external-systems/home. Modules only: no machines, inventory, clan
 vars, packages, overlays or fleet values. Every module is off until its
 `hostSpec.*` (NixOS) or `homeSpec.*` (home-manager) option enables it.
 
-## Layout
-- `flake.nix`: consumer-facing inputs (all follow external-systems/pkgs where they can) and the imports (`org-pkgs.flakeModules.default`, the modules, tests and docs).
-- `flake-parts/nixosModules/`, `flake-parts/homeModules/`: one module per file, auto-imported (import-tree). `flake-parts/compositions.nix`: the `default` compositions.
-- `tests/flake-module.nix`: the module eval checks; `tests/fixtures/`, `tests/clan-stub.nix`: the eval-all-enabled machine and its stand-ins. Formatting, docs and lock-sync come from `org-pkgs.flakeModules.default` (no dev partition).
-- `vm-tests/`: NixOS VM tests, one `nixosLib.runTest` module per file (org-pkgs `flakeModules.vmTests`), built as `legacyPackages.<system>.vmTests.<name>`. `tests/vm-tests.nix` gives every node `nixosModules.default` and the clan stub.
-- `devenv.yaml` + `devenv.lock` + `devenv.nix`: the dev shell. The org shell comes from external-systems/pkgs (`org-pkgs/devenv` in devenv.yaml).
-- `documentation/`: MkDocs site (`docs/`) and reveal.js deck (`slides/slides.md`), built by `org-pkgs.flakeModules.docs`; `documentation/flake-module.nix` holds the `docs.*` settings.
+## Where things are
+- A module: one file in `flake-parts/nixosModules/` or `flake-parts/homeModules/` (import-tree, no import list). What `default` includes: `flake-parts/compositions.nix`.
+- The eval checks: `tests/flake-module.nix`. `tests/fixtures/` is the machine with every toggle on (`checks.eval-all-enabled`); `tests/clan-stub.nix` stands in for clan.
+- VM tests: `vm-tests/`, one per file; `tests/vm-tests.nix` gives every node `nixosModules.default` and the clan stub.
+- What each module does: `README.md` and `documentation/docs/`.
+- The standard files (`flake.nix`, `devenv.*`, `documentation/`, `.github/`, `.vscode/`) are the same in every org repo: `references/flake-standard.md` in the external-systems skill. CI changes are pkgs PRs, never made here.
 
 ## Tool loop
 - The shell is devenv. If `DEVENV_ROOT` is unset, run commands with `devenv shell -- <cmd>`.
