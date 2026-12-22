@@ -56,8 +56,8 @@ _: {
       };
       packages = lib.mkOption {
         type = lib.types.listOf lib.types.package;
-        default = [pkgs.nvtopPackages.nvidia];
-        defaultText = lib.literalExpression "[pkgs.nvtopPackages.nvidia]";
+        default = [pkgs.nvtop];
+        defaultText = lib.literalExpression "[pkgs.nvtop]";
         description = "GPU tools to install.";
       };
     };

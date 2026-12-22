@@ -404,7 +404,7 @@
         own = {
           claude = [".claude/CLAUDE.md" ".claude/settings.json" ".claude/skills"];
           kimi = [".kimi-code/AGENTS.md" ".kimi-code/mcp.json" ".kimi-code/skills"];
-          opencode = ["opencode/AGENTS.md" "opencode/opencode.json" "opencode/skills" "opencode/tui.json"];
+          opencode = ["opencode/AGENTS.md" "opencode/cli.json" "opencode/opencode.json" "opencode/skills"];
           pi = [".agents/skills" ".pi/agent/AGENTS.md" ".pi/agent/extensions/nix-workflow.ts" ".pi/agent/mcp.json" ".pi/agent/models.json"];
         };
         activations = {

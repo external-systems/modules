@@ -1030,7 +1030,8 @@
             if oc.installPackage
             then oc.package
             else null;
-          tui.theme = "tokyonight";
+          # OpenCode 2 reads cli.json; tui.json (programs.opencode.tui) is v1.
+          cli.theme.name = "tokyonight";
           settings = lib.mkMerge [
             {
               inherit (oc) model;

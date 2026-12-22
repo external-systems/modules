@@ -315,7 +315,9 @@
       ++ lib.optionals languages.rust.enable [
         ext.rust-lang.rust-analyzer
         ext.tamasfe.even-better-toml
-        ext.vadimcn.vscode-lldb
+        # From nixpkgs: nix-vscode-extensions' build of it reads the
+        # deprecated stdenv.isDarwin, an evaluation warning on every machine.
+        pkgs.vscode-extensions.vadimcn.vscode-lldb
       ]
       ++ lib.optionals languages.gleam.enable [ext.gleam.gleam]
       ++ lib.optionals languages.zig.enable [ext.ziglang.vscode-zig]
