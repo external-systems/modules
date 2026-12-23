@@ -59,6 +59,10 @@ e.g. `nixosModules.warp` or `homeModules.starship`.
 - **plasma-manager.** `homeModules.plasma-manager` sets `programs.plasma`;
   add `inputs.plasma-manager.homeModules.plasma-manager` to
   `home-manager.sharedModules`.
+  `homeSpec.programs.plasma-manager.diskMonitor.enable` gives the panel's
+  disk usage monitor one bar per data filesystem, found by itself from
+  the machine's `fileSystems` (KDE's own sum shows 0% next to an LVM or
+  LUKS partition).
 - **clan-core.** `clan`, `git`, `ssh`, `storagebox`, `openshell-gateway`
   and `odoo` declare clan vars generators, so they need `clan.core` (any clan
   machine has it).

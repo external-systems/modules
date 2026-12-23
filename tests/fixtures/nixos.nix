@@ -182,7 +182,10 @@
           media.enable = true;
           openshell.enable = true;
           password-store.enable = true;
-          plasma-manager.enable = true;
+          plasma-manager = {
+            enable = true;
+            diskMonitor.enable = true;
+          };
           shell.enable = true;
           ssh = {
             enable = true;
