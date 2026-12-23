@@ -51,6 +51,27 @@
         assert expect (hm.programs.ssh.settings.storagebox-main.data.Port == 23) "ssh alias missing";
           pkgs.writeText "storagebox-per-user" "ok";
 
+      # The panel's disk monitor: one entry per device by its shortest
+      # mount, no /boot; nothing for a machine without data filesystems.
+      plasma-disk-monitor = let
+        with' = fileSystems: (machine.extendModules {modules = [{fileSystems = lib.mkForce fileSystems;}];}).config.home-manager.users.alice;
+        fs = device: fsType: {inherit device fsType;};
+        hm = with' {
+          "/" = fs "/dev/a" "btrfs";
+          "/home" = fs "/dev/a" "btrfs";
+          "/boot" = fs "/dev/b" "vfat";
+          "/mnt/data" = fs "/dev/c" "ext4";
+        };
+        none = with' {"/" = fs "none" "tmpfs";};
+        script = hm.programs.plasma.startup.startupScript.disk-monitor.text;
+        expect = cond: msg: lib.assertMsg cond "plasma-disk-monitor: ${msg}";
+      in
+        assert expect (hm.homeSpec.programs.plasma-manager.diskMonitor.mounts == ["/" "/mnt/data"]) "wrong mounts";
+        assert expect (lib.hasInfix "add / System 170,0,255" script) "root is not the first bar";
+        assert expect (lib.hasInfix "add /mnt/data /mnt/data 61,174,233" script) "second filesystem missing";
+        assert expect (!(none.programs.plasma.startup.startupScript ? disk-monitor)) "script without filesystems";
+          pkgs.writeText "plasma-disk-monitor" "ok";
+
       # VSCodium gets GH_TOKEN from alice's PAT: the wrapper reads the
       # deployed clan-var path at launch (never the token itself).
       vscodium-gh-token = let
