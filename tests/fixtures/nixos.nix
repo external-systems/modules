@@ -53,16 +53,6 @@
       docker.enable = true;
       flatpak.enable = true;
       kde.enable = true;
-      mdmesh = {
-        enable = true;
-        domain = "mdmesh.example.com";
-        apks = [
-          (pkgs.runCommand "fixture-apk" {} ''
-            mkdir $out
-            touch $out/fixture.apk
-          '')
-        ];
-      };
       nix-ld.enable = true;
       nix.enable = true;
       ollama.enable = true;
