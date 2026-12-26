@@ -8,7 +8,6 @@
       site_name = "modules";
       nav = [
         {Home = "index.md";}
-        {MDMesh = "mdmesh.md";}
         {
           Odoo = [
             {"CEO: Odoo" = "ceo-odoo.md";}
