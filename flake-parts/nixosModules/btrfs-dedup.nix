@@ -79,15 +79,16 @@
         })
         cfg.filesystems;
 
-      systemd.services = lib.mapAttrs' (name: _:
-        lib.nameValuePair "beesd@${name}" {
-          serviceConfig = {
-            Nice = 19;
-            CPUSchedulingPolicy = "idle";
-            IOSchedulingClass = "idle";
-          };
-        })
-      cfg.filesystems;
+      systemd.services =
+        lib.mapAttrs' (name: _:
+          lib.nameValuePair "beesd@${name}" {
+            serviceConfig = {
+              Nice = 19;
+              CPUSchedulingPolicy = "idle";
+              IOSchedulingClass = "idle";
+            };
+          })
+        cfg.filesystems;
     };
   };
 }

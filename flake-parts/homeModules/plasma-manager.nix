@@ -79,17 +79,17 @@
               fi
             }
             ${lib.concatImapStringsSep "\n" (i: mount:
-              lib.escapeShellArgs [
-                "add"
-                mount
-                (
-                  if mount == "/"
-                  then "System"
-                  else mount
-                )
-                (lib.elemAt cfg.diskMonitor.colors (lib.mod (i - 1) (lib.length cfg.diskMonitor.colors)))
-              ])
-            cfg.diskMonitor.mounts}
+                lib.escapeShellArgs [
+                  "add"
+                  mount
+                  (
+                    if mount == "/"
+                    then "System"
+                    else mount
+                  )
+                  (lib.elemAt cfg.diskMonitor.colors (lib.mod (i - 1) (lib.length cfg.diskMonitor.colors)))
+                ])
+              cfg.diskMonitor.mounts}
             if [ -n "$disks" ]; then
               qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
                 const disks = [$disks];
