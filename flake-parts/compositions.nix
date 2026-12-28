@@ -45,7 +45,10 @@ in {
     # needs plasma-manager's own module; consumers add
     # inputs.plasma-manager.homeModules.plasma-manager (e.g. through
     # home-manager.sharedModules), as external-systems/home already does.
-    homeModules.default = {osConfig ? null, ...}: {
+    homeModules.default = {
+      osConfig ? null,
+      ...
+    }: {
       # Only when the user evaluates its own nixpkgs: under
       # home-manager.useGlobalPkgs the NixOS pkgs are used, home-manager
       # warns about any nixpkgs.* definition, and fails once both

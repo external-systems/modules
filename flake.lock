@@ -16,24 +16,18 @@
           "org-pkgs",
           "llm-agents",
           "systems"
-        ],
-        "treefmt-nix": [
-          "org-pkgs",
-          "llm-agents",
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795172407,
-        "narHash": "sha256-fSkAj71qq1cD7k6+zb8oJbd77feGRO++WX50XOcHBM0=",
+        "lastModified": 1796115573,
+        "narHash": "sha256-WsJzXRbsQNd/p5IKTpVQ0iNlmpqLNLBGm0MOUcigFgE=",
         "owner": "Mic92",
         "repo": "bun2nix",
-        "rev": "b8243c1e7ccacfe66210311884708687c883ae47",
+        "rev": "3dd3c3385f34f20f597bb284916f5691c17e6cc5",
         "type": "github"
       },
       "original": {
         "owner": "Mic92",
-        "ref": "llm-agents",
         "repo": "bun2nix",
         "type": "github"
       }
@@ -189,18 +183,14 @@
           "org-pkgs",
           "nixpkgs"
         ],
-        "systems": "systems",
-        "treefmt-nix": [
-          "org-pkgs",
-          "treefmt-nix"
-        ]
+        "systems": "systems"
       },
       "locked": {
-        "lastModified": 1795940014,
-        "narHash": "sha256-4b3ruDKTtkiwe87hAB37LqNFZ7850sPsMruqT4h7pFo=",
+        "lastModified": 1797914558,
+        "narHash": "sha256-GfnyDbRNTTvoq4JnLSy+d3jRMTDyklHALmmctLYRoto=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "258e063b4dc28f433c3e3a3ec490905a466513ae",
+        "rev": "e74d995463b46319bf3099c232e768a1316e562c",
         "type": "github"
       },
       "original": {
@@ -330,11 +320,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
@@ -362,11 +352,11 @@
         "zen-browser": "zen-browser"
       },
       "locked": {
-        "lastModified": 1797950569,
-        "narHash": "sha256-MRMyx76hZ2hgesK4v6kIAhIC3nG3qWhSdokibrfuCQM=",
+        "lastModified": 1798496634,
+        "narHash": "sha256-C5oRytCIWa2dkQqX3WEdbHa1QdG04qPlYnqjT7SLvAY=",
         "owner": "external-systems",
         "repo": "pkgs",
-        "rev": "39ded7912b6968e0944272a43f3ea6c7635faccb",
+        "rev": "9ff991be84f443659432efe4a67e0e88c9d6e50b",
         "type": "github"
       },
       "original": {

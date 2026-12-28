@@ -130,44 +130,46 @@
       programs = {
         rclone = {
           enable = true;
-          remotes = lib.mapAttrs' (name: b:
-            lib.nameValuePair "storagebox-${name}" {
-              config = {
-                type = "sftp";
-                inherit (b) host user port;
-                key_file = b.keyFile;
-              };
-              mounts.${b.remotePath} = {
-                enable = true;
-                autoMount = b.startOn == "login";
-                inherit (b) mountPoint;
-                logLevel = "INFO";
-                options =
-                  {
-                    vfs-cache-mode = "full";
-                    vfs-cache-max-size = b.vfs.cacheMaxSize;
-                    vfs-cache-max-age = b.vfs.cacheMaxAge;
-                    dir-cache-time = b.vfs.dirCacheTime;
-                    inherit (b) checkers;
-                    links = true;
-                  }
-                  // b.extraOptions;
-              };
-            })
-          active;
+          remotes =
+            lib.mapAttrs' (name: b:
+              lib.nameValuePair "storagebox-${name}" {
+                config = {
+                  type = "sftp";
+                  inherit (b) host user port;
+                  key_file = b.keyFile;
+                };
+                mounts.${b.remotePath} = {
+                  enable = true;
+                  autoMount = b.startOn == "login";
+                  inherit (b) mountPoint;
+                  logLevel = "INFO";
+                  options =
+                    {
+                      vfs-cache-mode = "full";
+                      vfs-cache-max-size = b.vfs.cacheMaxSize;
+                      vfs-cache-max-age = b.vfs.cacheMaxAge;
+                      dir-cache-time = b.vfs.dirCacheTime;
+                      inherit (b) checkers;
+                      links = true;
+                    }
+                    // b.extraOptions;
+                };
+              })
+            active;
         };
 
         # programs.ssh.settings (upstream directive names); matchBlocks
         # is deprecated in the pinned home-manager.
-        ssh.settings = lib.mapAttrs' (name: b:
-          lib.nameValuePair "storagebox-${name}" {
-            HostName = b.host;
-            User = b.user;
-            Port = b.port;
-            IdentityFile = b.keyFile;
-            IdentitiesOnly = true;
-          })
-        active;
+        ssh.settings =
+          lib.mapAttrs' (name: b:
+            lib.nameValuePair "storagebox-${name}" {
+              HostName = b.host;
+              User = b.user;
+              Port = b.port;
+              IdentityFile = b.keyFile;
+              IdentitiesOnly = true;
+            })
+          active;
       };
 
       home.packages = [pkgs.rclone];

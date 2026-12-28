@@ -1117,11 +1117,11 @@ _: {
       (lib.mkIf hasInstances {
         users = {
           users = lib.listToAttrs (map (i:
-            lib.nameValuePair i.unit {
-              isSystemUser = true;
-              group = i.unit;
-            })
-          instances);
+              lib.nameValuePair i.unit {
+                isSystemUser = true;
+                group = i.unit;
+              })
+            instances);
           groups = lib.genAttrs (map (i: i.unit) instances) (_: {});
         };
 
